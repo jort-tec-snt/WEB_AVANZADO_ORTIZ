@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Product, ApiResponse } from '@/types/product';
 import { API_URL, formatPrice, formatSku } from '@/lib/api';
+import ProductImage from '@/components/ProductImage';
 import { serverAuthHeader } from '@/lib/auth-server';
 
 async function getProduct(id: string): Promise<Product | null> {
@@ -40,8 +41,12 @@ export default async function ProductDetailPage({
       </Link>
 
       <article className="sheet">
+        <ProductImage src={product.imageUrl} className="max-h-96 border-b-2 border-ink !object-contain" />
         <header className="border-b-2 border-ink p-8">
-          <p className="eyebrow mb-3">{formatSku(product.id)}</p>
+          <p className="eyebrow mb-3">
+            {formatSku(product.id)}
+            {product.category && ` · ${product.category.nombre}`}
+          </p>
           <h1 className="title mb-6">{product.nombre}</h1>
           <span className="price-tag text-2xl">{formatPrice(product.precio)}</span>
         </header>

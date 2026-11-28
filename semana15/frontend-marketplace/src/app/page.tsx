@@ -1,21 +1,23 @@
 import Link from 'next/link';
-import { Product, ApiResponse } from '@/types/product';
+import { Product, Category, ApiResponse } from '@/types/product';
+import CategoryFilter from '@/components/CategoryFilter';
+import ProductImage from '@/components/ProductImage';
 import { API_URL, formatPrice, formatSku } from '@/lib/api';
 import { serverAuthHeader } from '@/lib/auth-server';
 
-async function getProducts(): Promise<Product[]> {
+async function getList<T>(path: string): Promise<T[]> {
   try {
-    const res = await fetch(`${API_URL}/products`, {
+    const res = await fetch(`${API_URL}${path}`, {
       cache: 'no-store',
       headers: await serverAuthHeader(),
     });
 
     if (!res.ok) return [];
 
-    const data: ApiResponse<Product[]> = await res.json();
+    const data: ApiResponse<T[]> = await res.json();
     return data.success ? data.data : [];
   } catch (error) {
-    console.error('Error fetching products:', error);
+    console.error(`Error fetching ${path}:`, error);
     return [];
   }
 }
@@ -23,10 +25,14 @@ async function getProducts(): Promise<Product[]> {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ denegado?: string }>;
+  searchParams: Promise<{ denegado?: string; categoria?: string }>;
 }) {
-  const { denegado } = await searchParams;
-  const products = await getProducts();
+  const { denegado, categoria } = await searchParams;
+  const selected = Number(categoria) || undefined;
+  const [products, categories] = await Promise.all([
+    getList<Product>(selected ? `/products?category=${selected}` : '/products'),
+    getList<Category>('/categories'),
+  ]);
 
   return (
     <div className="shell py-12">
@@ -38,8 +44,10 @@ export default async function HomePage({
 
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <h1 className="title">Productos</h1>
-        <p className="eyebrow">{products.length} en catálogo</p>
+        <p className="eyebrow">{products.length} {selected ? 'en esta categoría' : 'en catálogo'}</p>
       </header>
+
+      <CategoryFilter categories={categories} selected={selected} />
 
       {products.length === 0 ? (
         <div className="sheet py-12 text-center">
@@ -53,7 +61,11 @@ export default async function HomePage({
                 href={`/products/${product.id}`}
                 className="group flex h-full flex-col gap-3 p-6 transition-colors hover:bg-ink hover:text-sheet"
               >
-                <span className="eyebrow group-hover:text-rule">{formatSku(product.id)}</span>
+                <ProductImage src={product.imageUrl} />
+                <span className="eyebrow group-hover:text-rule">
+                  {formatSku(product.id)}
+                  {product.category && ` · ${product.category.nombre}`}
+                </span>
                 <h2 className="text-2xl leading-tight font-bold">{product.nombre}</h2>
                 {product.descripcion && (
                   <p className="line-clamp-2 text-sm text-muted group-hover:text-rule">

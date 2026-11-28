@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Product, ApiResponse } from '@/types/product';
+import { Product, Category, ApiResponse } from '@/types/product';
 import { API_URL, authHeader, formatPrice } from '@/lib/api';
 import { clearToken, readToken } from '@/lib/session';
 
-const EMPTY_FORM = { nombre: '', precio: '', descripcion: '' };
+const EMPTY_FORM = { nombre: '', precio: '', descripcion: '', categoryId: '', imageUrl: '' };
 
 // Añade el token a cada petición y vuelve al acceso si la sesión ya no es válida.
 async function authFetch(url: string, init: RequestInit = {}) {
@@ -28,7 +28,14 @@ async function requestProducts(): Promise<Product[]> {
   return data.success ? data.data : [];
 }
 
+async function requestCategories(): Promise<Category[]> {
+  const res = await authFetch(`${API_URL}/categories`, { cache: 'no-store' });
+  const data: ApiResponse<Category[]> = await res.json();
+  return data.success ? data.data : [];
+}
+
 export default function AdminPage() {
+  const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -47,6 +54,9 @@ export default function AdminPage() {
 
   useEffect(() => {
     fetchProducts();
+    requestCategories()
+      .then(setCategories)
+      .catch(() => setError('No se pudieron cargar las categorías'));
   }, [fetchProducts]);
 
   // Envía una operación de escritura y muestra el mensaje de la API si falla.
@@ -84,6 +94,8 @@ export default function AdminPage() {
         nombre: formData.nombre,
         precio: parseFloat(formData.precio),
         descripcion: formData.descripcion,
+        categoryId: formData.categoryId ? Number(formData.categoryId) : null,
+        imageUrl: formData.imageUrl.trim(),
       }),
     });
     if (ok) handleCancel();
@@ -94,6 +106,8 @@ export default function AdminPage() {
       nombre: product.nombre,
       precio: product.precio.toString(),
       descripcion: product.descripcion || '',
+      categoryId: product.categoryId?.toString() ?? '',
+      imageUrl: product.imageUrl ?? '',
     });
     setEditingId(product.id);
   };
@@ -160,6 +174,32 @@ export default function AdminPage() {
                 className="field"
               />
             </div>
+            <div>
+              <label htmlFor="categoryId" className="field-label">Categoría</label>
+              <select
+                id="categoryId"
+                value={formData.categoryId}
+                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                className="field"
+              >
+                <option value="">Sin categoría</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.nombre}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="imageUrl" className="field-label">Imagen (URL)</label>
+              <input
+                id="imageUrl"
+                type="text"
+                maxLength={500}
+                placeholder="https://… o /images/…"
+                value={formData.imageUrl}
+                onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                className="field data"
+              />
+            </div>
             <div className="flex gap-2">
               <button type="submit" className="btn-primary flex-1">
                 {editingId ? 'Actualizar' : 'Crear'}
@@ -178,6 +218,7 @@ export default function AdminPage() {
             <thead className="border-b-2 border-ink">
               <tr className="eyebrow">
                 <th className="px-6 py-3 text-left">Nombre</th>
+                <th className="px-6 py-3 text-left">Categoría</th>
                 <th className="px-6 py-3 text-right">Precio</th>
                 <th className="px-6 py-3 text-right">Acciones</th>
               </tr>
@@ -186,6 +227,9 @@ export default function AdminPage() {
               {products.map((product) => (
                 <tr key={product.id} className="hover:bg-paper">
                   <td className="px-6 py-4 font-bold">{product.nombre}</td>
+                  <td className="px-6 py-4 text-sm text-muted">
+                    {product.category?.nombre ?? '—'}
+                  </td>
                   <td className="data px-6 py-4 text-right whitespace-nowrap">
                     {formatPrice(product.precio)}
                   </td>
@@ -196,7 +240,8 @@ export default function AdminPage() {
                     <button
                       onClick={() => handleDelete(product.id)}
                       onBlur={() => setDeletingId(null)}
-                      className="link-danger"
+                      // Ancho fijo: al cambiar a "¿Confirmar?" las filas no se reacomodan.
+                      className="link-danger inline-block w-28 text-right"
                     >
                       {deletingId === product.id ? '¿Confirmar?' : 'Eliminar'}
                     </button>
