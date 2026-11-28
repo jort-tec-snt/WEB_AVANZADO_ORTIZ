@@ -1,8 +1,26 @@
 const Product = require('../models/Product');
+const Category = require('../models/Category');
+const { parseCatalogFields } = require('../services/product-fields');
+
+const withCategory = { include: { model: Category, as: 'category' } };
 
 exports.getAllProducts = async (req, res) => {
   try {
-    const products = await Product.findAll();
+    const { category } = req.query;
+
+    if (category !== undefined && !/^\d+$/.test(category)) {
+      return res.status(400).json({
+        success: false,
+        message: 'El filtro de categoría debe ser un número',
+        data: null
+      });
+    }
+
+    const products = await Product.findAll({
+      ...withCategory,
+      where: category ? { categoryId: Number(category) } : {},
+      order: [['id', 'ASC']]
+    });
     res.json({
       success: true,
       message: 'Productos obtenidos correctamente',
@@ -20,7 +38,7 @@ exports.getAllProducts = async (req, res) => {
 
 exports.getProductById = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id);
+    const product = await Product.findByPk(req.params.id, withCategory);
 
     if (!product) {
       return res.status(404).json({
@@ -65,7 +83,8 @@ exports.createProduct = async (req, res) => {
       });
     }
 
-    const product = await Product.create({ nombre, precio, descripcion });
+    const catalog = await parseCatalogFields(req.body);
+    const product = await Product.create({ nombre, precio, descripcion, ...catalog });
 
     res.status(201).json({
       success: true,
@@ -73,6 +92,8 @@ exports.createProduct = async (req, res) => {
       data: product
     });
   } catch (error) {
+    if (error.status) throw error;
+
     console.error('Error al crear producto:', error);
     res.status(500).json({
       success: false,
@@ -103,7 +124,8 @@ exports.updateProduct = async (req, res) => {
       });
     }
 
-    await product.update({ nombre, precio, descripcion });
+    const catalog = await parseCatalogFields(req.body);
+    await product.update({ nombre, precio, descripcion, ...catalog });
 
     res.json({
       success: true,
@@ -111,6 +133,8 @@ exports.updateProduct = async (req, res) => {
       data: product
     });
   } catch (error) {
+    if (error.status) throw error;
+
     console.error('Error al actualizar producto:', error);
     res.status(500).json({
       success: false,

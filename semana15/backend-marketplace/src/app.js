@@ -2,6 +2,7 @@ const express = require('express');
 const corsPolicy = require('./config/cors');
 const productsRouter = require('./routes/products');
 const authRouter = require('./routes/auth');
+const categoriesRouter = require('./routes/categories');
 const errorHandler = require('./middlewares/error-handler');
 
 const app = express();
@@ -13,6 +14,7 @@ app.use(express.json());
 // Rutas
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
+app.use('/api/categories', categoriesRouter);
 
 // Ruta raíz
 app.get('/', (req, res) => {
