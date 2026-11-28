@@ -484,5 +484,9 @@ unset DB_PASSWORD
 | Filtro por categoría | [ver](capturas/43-prod-filtro.jpg) |
 | Detalle | [ver](capturas/44-prod-detalle.jpg) |
 | Administración | [ver](capturas/45-prod-admin.jpg) |
+| `CUSTOMER`: catálogo | [ver](capturas/46-prod-customer-catalogo.jpg) |
+| `CUSTOMER`: filtro | [ver](capturas/47-prod-customer-filtro.jpg) |
+| `CUSTOMER`: detalle | [ver](capturas/48-prod-customer-detalle.jpg) |
+| `CUSTOMER`: `/admin` denegado | [ver](capturas/49-prod-customer-sin-admin.jpg) |
 
 ![Aplicación publicada](capturas/42-prod-catalogo.jpg)
