@@ -17,7 +17,7 @@ Se usa **pnpm** en lugar de `npm`/`npx`.
 | 2. Backend | Hecho y probado |
 | 3. Frontend | Hecho y probado |
 | Tarea: usuarios, roles, login y protección de rutas | Hecho en local |
-| Tarea: categorías, imagen y filtro | Pendiente |
+| Tarea: categorías, imagen y filtro | Hecho en local |
 | Tarea: CORS restringido | Hecho en local; falta el dominio de Vercel |
 | Tarea: despliegue en Render y Vercel | Pendiente |
 
@@ -89,7 +89,7 @@ pnpm seed:users
 
 En desarrollo `JWT_SECRET` puede quedar vacío: se genera una clave temporal y las sesiones se cierran al reiniciar el backend. Para evitarlo, pon en el `.env` el resultado de `openssl rand -hex 48`.
 
-También solo la primera vez, desde otra terminal en `backend-marketplace`, carga los productos de prueba (pedirá tu clave):
+También desde otra terminal en `backend-marketplace`, carga las categorías y productos de prueba (pedirá tu clave). Se puede repetir sin duplicar datos:
 
 ```bash
 mariadb -h 127.0.0.1 -P 3307 -u marketplace -p marketplace < database/seed.sql
@@ -113,6 +113,7 @@ pnpm dev                  # http://localhost:3000
 | Crear una cuenta | `/register` (siempre queda como `CUSTOMER`) | Visitante |
 | Iniciar sesión | `/login` con una cuenta de tu `.env.seed` | Visitante |
 | Ver el catálogo y el detalle | `/` y clic en un producto | `CUSTOMER`, `ADMIN` |
+| Filtrar por categoría | Botones sobre el catálogo | `CUSTOMER`, `ADMIN` |
 | Crear un producto | `/admin`: completa el formulario y pulsa **Crear** | `ADMIN` |
 | Editar | `/admin`: **Editar**, cambia los datos y pulsa **Actualizar** | `ADMIN` |
 | Eliminar | `/admin`: **Eliminar** y luego **¿Confirmar?** | `ADMIN` |
@@ -376,3 +377,44 @@ Los recuadros grises tapan los campos de contraseña.
 | Panel de administración | [ver](capturas/25-admin-panel.jpg) |
 | `ADMIN` crea un producto | [ver](capturas/26-admin-crea.jpg) |
 | API sin token | [ver](capturas/27-api-sin-token.jpg) |
+
+## Paso 5. Tarea: categorías e imágenes
+
+### 5.1 Modelo de datos
+
+| Tabla | Cambio |
+|---|---|
+| `categories` | Nueva: `id`, `nombre` (único) |
+| `products` | Campos `categoryId` (clave foránea; queda vacío si se borra la categoría) e `imageUrl` |
+
+`sequelize.sync({ alter: true })` agrega las columnas al arrancar. `database/seed.sql` crea las categorías y completa los productos existentes sin duplicarlos.
+
+### 5.2 API
+
+| Endpoint | Acceso |
+|---|---|
+| `GET /api/categories` | Con sesión |
+| `GET /api/products?category=2` | Con sesión; filtra por categoría |
+| `POST`, `PUT /api/products` | `ADMIN`; aceptan `categoryId` e `imageUrl` |
+
+Se responde 400 si la categoría no existe, si el filtro no es un número o si la imagen no es una URL `https` ni una ruta `/images/…`. En una edición, los campos que no se envían se conservan.
+
+### 5.3 Frontend
+
+- El catálogo filtra con `/?categoria=<id>`; el filtrado lo hace la API.
+- Tarjetas y detalle muestran la imagen y la categoría. Sin imagen se usa un dibujo genérico.
+- `/admin` permite elegir categoría y escribir la imagen.
+- Las ilustraciones SVG de `public/images/categories/` son propias; no dependen de enlaces externos.
+
+### 5.4 Evidencias (Google Chrome)
+
+![Categorías y filtro](capturas/05-categorias.gif)
+
+| Prueba | Captura |
+|---|---|
+| Catálogo con imágenes y categorías | [ver](capturas/28-categorias-catalogo.jpg) |
+| Filtro "Periféricos" | [ver](capturas/29-filtro-categoria.jpg) |
+| Detalle con imagen | [ver](capturas/30-detalle-imagen.jpg) |
+| Panel con categorías | [ver](capturas/31-admin-categorias.jpg) |
+| Formulario con categoría e imagen | [ver](capturas/32-admin-formulario-categoria.jpg) |
+| Producto creado | [ver](capturas/33-admin-producto-categoria.jpg) |
