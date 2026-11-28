@@ -1,5 +1,8 @@
 # Semana 15: Conexión backend y frontend (Mini Marketplace)
 
+- **Aplicación:** <https://marketplace-s15-ortizdev.vercel.app>
+- **API:** <https://marketplace-s15-api-ortizdev.onrender.com>
+
 Laboratorio 15 de Desarrollo de Aplicaciones Web Avanzado (DAWA), Tecsup.
 
 | Carpeta | Contenido |
@@ -13,13 +16,13 @@ Se usa **pnpm** en lugar de `npm`/`npx`.
 
 | Parte de la guía | Estado |
 |---|---|
-| 1. Base de datos | MariaDB local. Base en la nube pendiente |
+| 1. Base de datos | MariaDB local y en Railway |
 | 2. Backend | Hecho y probado |
 | 3. Frontend | Hecho y probado |
-| Tarea: usuarios, roles, login y protección de rutas | Hecho en local |
-| Tarea: categorías, imagen y filtro | Hecho en local |
-| Tarea: CORS restringido | Hecho en local; falta el dominio de Vercel |
-| Tarea: despliegue en Render y Vercel | Pendiente |
+| Tarea: usuarios, roles, login y protección de rutas | Hecho |
+| Tarea: categorías, imagen y filtro | Hecho |
+| Tarea: CORS restringido | Hecho, con el dominio de Vercel |
+| Tarea: despliegue en Render y Vercel | Hecho |
 
 ## Guía de usuario: practicar el laboratorio
 
@@ -418,3 +421,68 @@ Se responde 400 si la categoría no existe, si el filtro no es un número o si l
 | Panel con categorías | [ver](capturas/31-admin-categorias.jpg) |
 | Formulario con categoría e imagen | [ver](capturas/32-admin-formulario-categoria.jpg) |
 | Producto creado | [ver](capturas/33-admin-producto-categoria.jpg) |
+
+## Paso 6. Despliegue
+
+Orden: base de datos, backend y frontend. Cada persona usa sus propias cuentas y claves; los secretos se cargan en los paneles y nunca en el repositorio.
+
+### 6.1 Base de datos (Railway)
+
+Plantilla **MariaDB** (imagen `mariadb:latest`) con disco persistente y proxy TCP público. Los datos de conexión están en **Variables** y **Settings → Networking**. El plan de prueba tiene tiempo y crédito limitados.
+
+### 6.2 Backend (Render)
+
+| Ajuste | Valor |
+|---|---|
+| Rama | `main` |
+| Root Directory | `semana15/backend-marketplace` |
+| Build Command | `pnpm install --frozen-lockfile` |
+| Start Command | `pnpm start` |
+| Instancia | Free (se suspende sin visitas; la primera petición tarda) |
+
+Variables: `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `CORS_ORIGINS` (la URL exacta del frontend, sin barra final).
+
+### 6.3 Datos iniciales en la nube
+
+Desde `backend-marketplace`, con el backend ya desplegado (crea las tablas). Usa los datos de tu servidor; las claves se piden sin mostrarse:
+
+```bash
+mariadb -h TU_HOST -P TU_PUERTO -u TU_USUARIO -p TU_BASE < database/seed.sql
+
+cp .env.seed.example .env.seed      # claves propias para las cuentas
+read -rs "DB_PASSWORD?Clave de la base: "; echo   # zsh; en bash: read -rsp "Clave: " DB_PASSWORD
+DB_HOST=TU_HOST DB_PORT=TU_PUERTO DB_NAME=TU_BASE DB_USER=TU_USUARIO DB_PASSWORD="$DB_PASSWORD" pnpm seed:users
+unset DB_PASSWORD
+```
+
+### 6.4 Frontend (Vercel)
+
+| Ajuste | Valor |
+|---|---|
+| Root Directory | `semana15/frontend-marketplace` |
+| Framework | Next.js |
+| `NEXT_PUBLIC_API_URL` | URL del backend terminada en `/api` |
+
+### 6.5 Problemas encontrados
+
+- **`Access denied for user`:** la contraseña cargada en Render no coincidía. Se probó desde la terminal con el cliente `mariadb`, se asignó una nueva y se actualizó la variable.
+- **`No open ports detected`:** consecuencia del error anterior; desaparece cuando el backend conecta.
+
+### 6.6 Evidencias
+
+| Prueba | Captura |
+|---|---|
+| MariaDB en línea | [ver](capturas/34-railway-mariadb-online.jpg) |
+| Variables de Railway ocultas | [ver](capturas/35-railway-variables-ocultas.jpg) |
+| Formulario de variables en Render | [ver](capturas/36-render-variables.jpg) |
+| Backend en estado Live | [ver](capturas/37-render-live.jpg) |
+| Logs del backend | [ver](capturas/38-render-logs.jpg) |
+| API pública | [ver](capturas/39-api-publica.jpg) |
+| Sin sesión en producción | [ver](capturas/40-vercel-sin-sesion.jpg) |
+| Registro en producción | [ver](capturas/41-vercel-registro.jpg) |
+| Catálogo | [ver](capturas/42-prod-catalogo.jpg) |
+| Filtro por categoría | [ver](capturas/43-prod-filtro.jpg) |
+| Detalle | [ver](capturas/44-prod-detalle.jpg) |
+| Administración | [ver](capturas/45-prod-admin.jpg) |
+
+![Aplicación publicada](capturas/42-prod-catalogo.jpg)
