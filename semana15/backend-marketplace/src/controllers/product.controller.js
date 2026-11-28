@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const { parseCatalogFields } = require('../services/product-fields');
+const { parseProductValues } = require('../services/product-values');
 
 const withCategory = { include: { model: Category, as: 'category' } };
 
@@ -65,9 +66,9 @@ exports.getProductById = async (req, res) => {
 
 exports.createProduct = async (req, res) => {
   try {
-    const { nombre, precio, descripcion } = req.body;
+    const body = req.body ?? {};
 
-    if (!nombre || !precio) {
+    if (body.nombre === undefined || body.precio === undefined) {
       return res.status(400).json({
         success: false,
         message: 'Nombre y precio son requeridos',
@@ -75,16 +76,9 @@ exports.createProduct = async (req, res) => {
       });
     }
 
-    if (precio <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'El precio debe ser mayor a 0',
-        data: null
-      });
-    }
-
-    const catalog = await parseCatalogFields(req.body);
-    const product = await Product.create({ nombre, precio, descripcion, ...catalog });
+    const values = parseProductValues(body);
+    const catalog = await parseCatalogFields(body);
+    const product = await Product.create({ ...values, ...catalog });
 
     res.status(201).json({
       success: true,
@@ -105,7 +99,6 @@ exports.createProduct = async (req, res) => {
 
 exports.updateProduct = async (req, res) => {
   try {
-    const { nombre, precio, descripcion } = req.body;
     const product = await Product.findByPk(req.params.id);
 
     if (!product) {
@@ -116,16 +109,10 @@ exports.updateProduct = async (req, res) => {
       });
     }
 
-    if (precio && precio <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'El precio debe ser mayor a 0',
-        data: null
-      });
-    }
-
-    const catalog = await parseCatalogFields(req.body);
-    await product.update({ nombre, precio, descripcion, ...catalog });
+    const body = req.body ?? {};
+    const values = parseProductValues(body);
+    const catalog = await parseCatalogFields(body);
+    await product.update({ ...values, ...catalog });
 
     res.json({
       success: true,
