@@ -242,17 +242,27 @@ La plantilla activa `cacheComponents` y `partialPrefetching`; se quitaron de `ne
 
 ```
 src/
-├── types/product.ts          tipos Product y ApiResponse
-├── lib/api.ts                URL de la API y formato de precios
-├── components/               Navbar y Footer
+├── proxy.ts                  protección de rutas por rol
+├── types/                    product.ts y user.ts
+├── lib/
+│   ├── api.ts                URL de la API, cabecera de sesión y formatos
+│   ├── session.ts            cookie del token
+│   ├── auth-server.ts        usuario actual en el servidor
+│   └── fetch-user.ts         validación de la sesión
+├── components/               Navbar, Footer, AuthForm, LogoutButton,
+│                             CategoryFilter y ProductImage
 ├── styles/                   tokens, base y componentes
 └── app/
     ├── layout.tsx            fuentes, Navbar y Footer
-    ├── page.tsx              catálogo (componente de servidor)
+    ├── page.tsx              catálogo y filtro (componente de servidor)
+    ├── login/, register/     acceso y registro
     ├── products/[id]/        detalle del producto
     ├── admin/page.tsx        CRUD (componente de cliente)
     └── not-found.tsx         página 404
+public/images/categories/     ilustraciones propias
 ```
+
+La sesión, los roles y las categorías se explican en los pasos 4 y 5.
 
 - El catálogo y el detalle consultan la API en el servidor con `cache: 'no-store'`, así siempre muestran datos actuales.
 - `params` es una promesa en Next.js 16, por eso se usa `await params`.
@@ -401,6 +411,8 @@ Los recuadros grises tapan los campos de contraseña.
 | `POST`, `PUT /api/products` | `ADMIN`; aceptan `categoryId` e `imageUrl` |
 
 Se responde 400 si la categoría no existe, si el filtro no es un número o si la imagen no es una URL `https` ni una ruta `/images/…`. En una edición, los campos que no se envían se conservan.
+
+Al crear o editar también se responde 400 si el precio no es un número mayor a 0 o si el nombre queda vacío o supera 100 caracteres (`src/services/product-values.js`).
 
 ### 5.3 Frontend
 
